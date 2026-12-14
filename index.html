@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>采醫統購</title>
+<style>
+body{margin:0;font-family:"Microsoft JhengHei","PingFang TC",Arial,sans-serif;background:#fbfcfb;color:#1b2420}
+.h{background:linear-gradient(135deg,#0a5a40,#127a58);color:#fff;padding:16px;font-size:24px;font-weight:bold;letter-spacing:2px}
+.b{max-width:520px;margin:0 auto;padding:22px 18px;font-size:18px;line-height:1.6;text-align:center}
+.m{padding:14px;border-left:6px solid #8a1f1f;background:#fff;border-radius:8px;margin:16px 0;text-align:left}
+.m.ok{border-left-color:#0a5a40}
+button{font:inherit;font-size:20px;font-weight:bold;min-height:52px;padding:10px 22px;border:0;border-radius:10px;background:#0a5a40;color:#fff;cursor:pointer}
+svg{width:190px;height:96px}.pct{font-size:20px;font-weight:bold;color:#0a5a40}.msg{color:#3e4a44}
+</style>
+</head>
+<body>
+<div class="h">采醫統購</div>
+<div class="b" id="app">
+  <svg viewBox="0 0 190 96" aria-hidden="true"><defs><clipPath id="wc"><rect id="wr" x="0" y="0" width="0" height="96"/></clipPath></defs>
+  <text x="95" y="74" text-anchor="middle" font-size="72" font-weight="bold" fill="#dfe6e2" font-family="Microsoft JhengHei,sans-serif">采醫</text>
+  <text x="95" y="74" text-anchor="middle" font-size="72" font-weight="bold" fill="#0a5a40" clip-path="url(#wc)" font-family="Microsoft JhengHei,sans-serif">采醫</text></svg>
+  <div class="pct" id="pct">0%</div><div class="msg" id="msg">正在準備您的畫面…</div>
+</div>
+<noscript><div class="b"><div class="m">請開啟瀏覽器的 JavaScript 功能後再使用。</div></div></noscript>
+<script>
+/* 載入器：只負責「向系統要畫面」，不帶 Google 登入資訊，所以瀏覽器登入幾個 Google 帳號都不受影響。
+   畫面、資料、權限全部在 Apps Script 系統裡；這個檔案幾乎不需要更新（除非部署網址改變）。 */
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbyFj_eN-9P-JNLT5fXBuSm1qjRJioLygsgEBQu7ZjP5-b5p23dOzchElvZdXezhr_P6/exec';
+  var KEYRE = /^[a-f0-9]{64}$/, q = new URLSearchParams(location.search), app = document.getElementById('app');
+  var pct = 0, timer = setInterval(function () { pct += (90 - pct) * 0.06; draw(pct); }, 120);
+  function draw(p) { var r = document.getElementById('wr'), t = document.getElementById('pct'); if (r) r.setAttribute('width', (190 * p / 100).toFixed(1)); if (t) t.textContent = Math.round(p) + '%'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function show(msg, ok, retry) {
+    clearInterval(timer);
+    app.innerHTML = '<div class="m' + (ok ? ' ok' : '') + '">' + esc(msg) + '</div>' + (retry ? '<p><button type="button" id="rt">再試一次</button></p>' : '');
+    var b = document.getElementById('rt'); if (b) b.onclick = function () { location.reload(); };
+  }
+  function post(o) {
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, 40000);
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', redirect: 'follow', cache: 'no-store', signal: ctl ? ctl.signal : undefined, body: JSON.stringify(o) })
+      .then(function (r) { clearTimeout(t); return r.json(); }, function (e) { clearTimeout(t); throw e; });
+  }
+  var NETERR = '連線失敗或逾時：請確認手機或電腦有網路，再按「再試一次」。';
+  // 信裡「不是我」：停用連結
+  if (q.get('rv') && q.get('t')) {
+    post({ op: 'revoke', rv: q.get('rv'), t: q.get('t') }).then(function (d) {
+      show(d && d.done ? '已經停用這條登入連結。請通知管理者，確認安全後重發新連結。' : '這個停用連結不正確或已使用過。', !!(d && d.done), false);
+    }, function () { show(NETERR, false, true); });
+    return;
+  }
+  var k = q.get('k') || '', p = q.get('p') || 'home', tab = q.get('tab') || '';
+  if (!k) { try { k = localStorage.getItem('wk') || ''; } catch (e) { k = ''; } }          // 網址沒帶連結：用上次記住的
+  if (k && !KEYRE.test(k)) { show('這條登入連結不完整（可能是複製時少了一段）。請向管理者索取新的連結，或重新整段複製。', false, false); return; }
+  if (!k) { show('請用管理者給您的「個人登入連結」開啟。點開連結就能用，不用登入 Google。', false, false); return; }
+  post({ op: 'page', k: k, p: p, tab: tab, api: API }).then(function (d) {
+    if (!d || !d.ok) { show((d && d.msg) || '系統忙碌，請稍後再按「再試一次」。', false, true); return; }
+    if (d.login) { try { if (q.get('k')) localStorage.removeItem('wk'); } catch (e) { } show(d.msg || '請用個人登入連結開啟。', false, false); return; }
+    clearInterval(timer); draw(100);
+    try { localStorage.setItem('wk', k); } catch (e) { }
+    document.open();
+    document.write('<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(d.title || '采醫統購') + '</title></head>' + d.html + '</html>');
+    document.close();
+  }, function () { show(NETERR, false, true); });
+})();
+</script>
+</body>
+</html>
