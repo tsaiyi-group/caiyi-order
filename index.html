@@ -25,12 +25,13 @@ svg{width:190px;height:96px}.pct{font-size:20px;font-weight:bold;color:#0a5a40}.
   <div class="pct" id="pct">0%</div><div class="msg" id="msg">正在準備您的畫面…</div>
 </div>
 <noscript><div class="b"><div class="m">請開啟瀏覽器的 JavaScript 功能後再使用。</div></div></noscript>
+<script src="config.js"></script>
 <script>
 /* 載入器：只負責「向系統要畫面」，不帶 Google 登入資訊，所以瀏覽器登入幾個 Google 帳號都不受影響。
    畫面、資料、權限全部在 Apps Script 系統裡；這個檔案幾乎不需要更新（除非部署網址改變）。 */
 (function () {
   try { if (window.top !== window.self) { window.top.location = location.href; return; } } catch (e) { document.body.innerHTML = ''; return; }   // 防止被別的網站嵌在框架裡
-  var API = 'https://script.google.com/macros/s/AKfycbyFj_eN-9P-JNLT5fXBuSm1qjRJioLygsgEBQu7ZjP5-b5p23dOzchElvZdXezhr_P6/exec';
+  var API = (/^https:\/\/script\.google\.com\/macros\/s\/[\w\-]+\/exec$/.test(window.CAIYI_API || '') ? window.CAIYI_API : '') || 'https://script.google.com/macros/s/AKfycbyFj_eN-9P-JNLT5fXBuSm1qjRJioLygsgEBQu7ZjP5-b5p23dOzchElvZdXezhr_P6/exec';   // 部署網址優先讀 config.js（換帳號時只改那一行）；讀不到就用這個備援
   var KEYRE = /^[a-f0-9]{64}$/, q = new URLSearchParams(location.search), app = document.getElementById('app');
   var pct = 0, timer = setInterval(function () { pct += (90 - pct) * 0.06; draw(pct); }, 120);
   function draw(p) { var r = document.getElementById('wr'), t = document.getElementById('pct'); if (r) r.setAttribute('width', (190 * p / 100).toFixed(1)); if (t) t.textContent = Math.round(p) + '%'; }
@@ -54,20 +55,35 @@ svg{width:190px;height:96px}.pct{font-size:20px;font-weight:bold;color:#0a5a40}.
     return;
   }
   var hq = new URLSearchParams((location.hash || '').replace(/^#/, ''));          // 新連結：#k=…（# 後面的內容不會送到任何伺服器）
-  var k = hq.get('k') || q.get('k') || '', fromUrl = !!k, p = q.get('p') || hq.get('p') || 'home', tab = q.get('tab') || hq.get('tab') || '';
-  if (fromUrl) { try { q.delete('k'); var qs = q.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '')); } catch (e) { } }   // 連結讀進來就從網址列清掉，截圖、轉貼都不會外流
-  if (!k) { try { k = localStorage.getItem('wk') || ''; } catch (e) { k = ''; } }          // 網址沒帶連結：用上次記住的
-  if (k && !KEYRE.test(k)) { show('這條登入連結不完整（可能是複製時少了一段）。請向管理者索取新的連結，或重新整段複製。', false, false); return; }
-  if (!k) { show('請用管理者給您的「個人登入連結」開啟。點開連結就能用，不用登入 Google。', false, false); return; }
-  post({ op: 'page', k: k, p: p, tab: tab, api: API }).then(function (d) {
-    if (!d || !d.ok) { show((d && d.msg) || '系統忙碌，請稍後再按「再試一次」。', false, true); return; }
-    if (d.login) { try { if (fromUrl) localStorage.removeItem('wk'); } catch (e) { } show(d.msg || '請用個人登入連結開啟。', false, false); return; }
-    clearInterval(timer); draw(100);
-    try { localStorage.setItem('wk', k); } catch (e) { }
-    document.open();
-    document.write('<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(d.title || '采醫統購') + '</title></head>' + d.html + '</html>');
-    document.close();
-  }, function () { show(NETERR, false, true); });
+  var p = q.get('p') || hq.get('p') || 'home', tab = q.get('tab') || hq.get('tab') || '';
+  function clean(dropK) { try { if (dropK) q.delete('k'); var qs = q.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '')); } catch (e) { } }   // 連結讀進來就從網址列清掉，截圖、轉貼都不會外流
+  function start(k, fromUrl) {
+    if (!fromUrl) { try { k = localStorage.getItem('wk') || ''; } catch (e) { k = ''; } }          // 網址沒帶連結：用上次記住的
+    if (k && !KEYRE.test(k)) { show('這條登入連結不完整（可能是複製時少了一段）。請向管理者索取新的連結，或重新整段複製。', false, false); return; }
+    if (!k) { show('請用管理者給您的「個人登入連結」開啟。點開連結就能用，不用登入 Google。', false, false); return; }
+    post({ op: 'page', k: k, p: p, tab: tab, api: API }).then(function (d) {
+      if (!d || !d.ok) { show((d && d.msg) || '系統忙碌，請稍後再按「再試一次」。', false, true); return; }
+      if (d.login) { try { if (fromUrl) localStorage.removeItem('wk'); } catch (e) { } show(d.msg || '請用個人登入連結開啟。', false, false); return; }
+      clearInterval(timer); draw(100);
+      try { localStorage.setItem('wk', k); } catch (e) { }
+      document.open();
+      document.write('<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(d.title || '采醫統購') + '</title></head>' + d.html + '</html>');
+      document.close();
+    }, function () { show(NETERR, false, true); });
+  }
+  var pc = hq.get('pair');                                                                 // 手機掃 QR 碼：用一次性配對碼換連結（碼只能用一次、10 分鐘內有效）
+  if (pc) {
+    clean(false);
+    if (!/^[a-f0-9]{24}$/.test(pc)) { show('這個 QR 碼不完整。請回到電腦重新按「加到手機」。', false, false); return; }
+    post({ op: 'pair', code: pc }).then(function (d) {
+      if (d && d.ok && KEYRE.test(d.k || '')) { try { localStorage.setItem('wk', d.k); } catch (e) { } start(d.k, true); }
+      else show((d && d.msg) || '這個 QR 碼已經用過或過期了。請回到電腦重新按「加到手機」。', false, false);
+    }, function () { show(NETERR, false, true); });
+    return;
+  }
+  var k0 = hq.get('k') || q.get('k') || '';
+  if (k0) clean(true);
+  start(k0, !!k0);
 })();
 </script>
 </body>
