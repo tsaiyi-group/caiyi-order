@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
 <title>采醫統購</title>
 <style>
 body{margin:0;font-family:"Microsoft JhengHei","PingFang TC",Arial,sans-serif;background:#fbfcfb;color:#1b2420}
@@ -27,6 +29,7 @@ svg{width:190px;height:96px}.pct{font-size:20px;font-weight:bold;color:#0a5a40}.
 /* 載入器：只負責「向系統要畫面」，不帶 Google 登入資訊，所以瀏覽器登入幾個 Google 帳號都不受影響。
    畫面、資料、權限全部在 Apps Script 系統裡；這個檔案幾乎不需要更新（除非部署網址改變）。 */
 (function () {
+  try { if (window.top !== window.self) { window.top.location = location.href; return; } } catch (e) { document.body.innerHTML = ''; return; }   // 防止被別的網站嵌在框架裡
   var API = 'https://script.google.com/macros/s/AKfycbyFj_eN-9P-JNLT5fXBuSm1qjRJioLygsgEBQu7ZjP5-b5p23dOzchElvZdXezhr_P6/exec';
   var KEYRE = /^[a-f0-9]{64}$/, q = new URLSearchParams(location.search), app = document.getElementById('app');
   var pct = 0, timer = setInterval(function () { pct += (90 - pct) * 0.06; draw(pct); }, 120);
@@ -50,13 +53,15 @@ svg{width:190px;height:96px}.pct{font-size:20px;font-weight:bold;color:#0a5a40}.
     }, function () { show(NETERR, false, true); });
     return;
   }
-  var k = q.get('k') || '', p = q.get('p') || 'home', tab = q.get('tab') || '';
+  var hq = new URLSearchParams((location.hash || '').replace(/^#/, ''));          // 新連結：#k=…（# 後面的內容不會送到任何伺服器）
+  var k = hq.get('k') || q.get('k') || '', fromUrl = !!k, p = q.get('p') || hq.get('p') || 'home', tab = q.get('tab') || hq.get('tab') || '';
+  if (fromUrl) { try { q.delete('k'); var qs = q.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '')); } catch (e) { } }   // 連結讀進來就從網址列清掉，截圖、轉貼都不會外流
   if (!k) { try { k = localStorage.getItem('wk') || ''; } catch (e) { k = ''; } }          // 網址沒帶連結：用上次記住的
   if (k && !KEYRE.test(k)) { show('這條登入連結不完整（可能是複製時少了一段）。請向管理者索取新的連結，或重新整段複製。', false, false); return; }
   if (!k) { show('請用管理者給您的「個人登入連結」開啟。點開連結就能用，不用登入 Google。', false, false); return; }
   post({ op: 'page', k: k, p: p, tab: tab, api: API }).then(function (d) {
     if (!d || !d.ok) { show((d && d.msg) || '系統忙碌，請稍後再按「再試一次」。', false, true); return; }
-    if (d.login) { try { if (q.get('k')) localStorage.removeItem('wk'); } catch (e) { } show(d.msg || '請用個人登入連結開啟。', false, false); return; }
+    if (d.login) { try { if (fromUrl) localStorage.removeItem('wk'); } catch (e) { } show(d.msg || '請用個人登入連結開啟。', false, false); return; }
     clearInterval(timer); draw(100);
     try { localStorage.setItem('wk', k); } catch (e) { }
     document.open();
