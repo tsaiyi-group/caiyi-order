@@ -35,7 +35,7 @@ button{font:inherit;font-size:20px;font-weight:bold;min-height:52px;padding:10px
 (function () {
   try { if (window.top !== window.self) { window.top.location = location.href; return; } } catch (e) { document.body.innerHTML = ''; return; }   // 防止被別的網站嵌在框架裡
   var API = (/^https:\/\/script\.google\.com\/macros\/s\/[\w\-]+\/exec$/.test(window.CAIYI_API || '') ? window.CAIYI_API : '') || 'https://script.google.com/macros/s/AKfycbyFj_eN-9P-JNLT5fXBuSm1qjRJioLygsgEBQu7ZjP5-b5p23dOzchElvZdXezhr_P6/exec';   // 部署網址優先讀 config.js（換帳號時只改那一行）；讀不到就用這個備援
-  var KEYRE = /^[a-f0-9]{64}$/, q = new URLSearchParams(location.search), app = document.getElementById('app');
+  var KEYRE = /^(?:[a-f0-9]{64}|[a-hj-km-np-z2-9]{20})$/, q = new URLSearchParams(location.search), app = document.getElementById('app');
   var pct = 0, timer = setInterval(function () { pct += (90 - pct) * 0.06; draw(pct); }, 120);
   function draw(p) { var r = document.getElementById('wc'), t = document.getElementById('pct'); if (r && r.style) r.style.clipPath = 'inset(' + (100 - p).toFixed(1) + '% 0 0 0)'; if (t) t.textContent = Math.round(p) + '%'; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
