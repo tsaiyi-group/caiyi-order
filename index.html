@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>采醫統購</title>
-<meta name="theme-color" content="#115A3F"><link rel="manifest" href="manifest.json"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#115A3F"><meta name="apple-mobile-web-app-title" content="采醫統購"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{--green:#0A5A40;--fill:#115A3F;--goldl:#F0D28A;--gold:#735400;--bad:#9E1D17;--line:#D2C9B2}
 *{box-sizing:border-box}
@@ -59,8 +59,25 @@ button{font:inherit;font-size:20px;font-weight:bold;min-height:52px;padding:10px
   }
   var hq = new URLSearchParams((location.hash || '').replace(/^#/, ''));          // 新連結：#k=…（# 後面的內容不會送到任何伺服器）
   var p = q.get('p') || hq.get('p') || 'home', tab = q.get('tab') || hq.get('tab') || '';
-  function clean(dropK) { try { if (dropK) q.delete('k'); var qs = q.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '')); } catch (e) { } }   // 連結讀進來就從網址列清掉，截圖、轉貼都不會外流
-  var CK = 'pg|', HEAD = '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#115A3F"><link rel="manifest" href="manifest.json"><link rel="icon" href="favicon.png"><title>';
+  function keepUrl(k) {                                                                    // 鑰匙留在網址的 # 後面（# 後面的內容不會送到任何伺服器）：把網址「加到主畫面」，從桌面打開才不會變成沒有鑰匙
+    try { q.delete('k'); var qs = q.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + (k ? '#k=' + k : '')); } catch (e) { }
+  }
+  var CK = 'pg|', HEAD = '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#115A3F"><meta name="apple-mobile-web-app-title" content="采醫統購"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">' +
+    '<script>(' + String(function () {                                                      // 畫面沒完整載入時，底部跳出「重新載入」，不要停在空白或「載入中」
+      var shown = 0;
+      function bar(m) {
+        if (shown) return; shown = 1;
+        var d = document.createElement('div'), b = document.createElement('button'), t = document.createElement('div'), s = document.createElement('small');
+        d.setAttribute('style', 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#fff;border:2px solid #9E1D17;border-radius:12px;padding:12px 14px;font:16px/1.5 sans-serif;color:#13201A;box-shadow:0 4px 16px rgba(0,0,0,.25)');
+        t.textContent = '這個畫面沒有完整載入，請按「重新載入」。'; t.style.fontWeight = 'bold';
+        s.textContent = String(m || '').slice(0, 120); s.style.color = '#555';
+        b.textContent = '重新載入'; b.setAttribute('style', 'display:block;margin-top:8px;font:bold 18px sans-serif;padding:10px 20px;border:0;border-radius:10px;background:#115A3F;color:#fff');
+        b.onclick = function () { try { Object.keys(localStorage).forEach(function (x) { if (x.indexOf('pg|') === 0) localStorage.removeItem(x); }); } catch (e) { } location.reload(); };
+        d.appendChild(t); d.appendChild(s); d.appendChild(b); (document.body || document.documentElement).appendChild(d);
+      }
+      window.addEventListener('error', function (e) { if (e && e.message && !/ResizeObserver|Script error/.test(e.message)) bar(e.message); });
+      window.addEventListener('unhandledrejection', function (e) { bar(e && e.reason && e.reason.message); });
+    }) + ')()<\/script><title>';
   function put(title, html, tail) { document.open(); document.write(HEAD + esc(title || '采醫統購') + '</title></head>' + html + (tail || '') + '</html>'); document.close(); }
   function keyOf(k) { return CK + k.slice(0, 8) + '|' + p + '|' + tab; }
   function cacheSave(k, d) {                                                                // 只記畫面外框（資料與權限每次都向系統確認）；連結碼不存進快取內容
@@ -80,7 +97,7 @@ button{font:inherit;font-size:20px;font-weight:bold;min-height:52px;padding:10px
     }, function () { show(NETERR, false, true); });
   }
   function start(k, fromUrl) {
-    if (!fromUrl) { try { k = localStorage.getItem('wk') || ''; } catch (e) { k = ''; } }          // 網址沒帶連結：用上次記住的
+    if (!fromUrl) { try { k = localStorage.getItem('wk') || ''; } catch (e) { k = ''; } if (k && KEYRE.test(k)) keepUrl(k); }          // 網址沒帶連結：用上次記住的，並放回網址（之後加到主畫面才帶得走）
     if (k && !KEYRE.test(k)) { show('這條登入連結不完整（可能是複製時少了一段）。請向管理者索取新的連結，或重新整段複製。', false, false); return; }
     if (!k) { show('請用管理者給您的「個人登入連結」開啟。點開連結就能用，不用登入 Google。', false, false); return; }
     var c = null; try { c = p === 'help' ? null : JSON.parse(localStorage.getItem(keyOf(k)) || 'null'); } catch (e) { c = null; }
@@ -97,16 +114,15 @@ button{font:inherit;font-size:20px;font-weight:bold;min-height:52px;padding:10px
   }
   var pc = hq.get('pair');                                                                 // 手機掃 QR 碼：用一次性配對碼換連結（碼只能用一次、10 分鐘內有效）
   if (pc) {
-    clean(false);
     if (!/^[a-f0-9]{24}$/.test(pc)) { show('這個 QR 碼不完整。請回到電腦重新按「加到手機」。', false, false); return; }
     post({ op: 'pair', code: pc }).then(function (d) {
-      if (d && d.ok && KEYRE.test(d.k || '')) { try { localStorage.setItem('wk', d.k); } catch (e) { } start(d.k, true); }
+      if (d && d.ok && KEYRE.test(d.k || '')) { try { localStorage.setItem('wk', d.k); } catch (e) { } keepUrl(d.k); start(d.k, true); }
       else show((d && d.msg) || '這個 QR 碼已經用過或過期了。請回到電腦重新按「加到手機」。', false, false);
     }, function () { show(NETERR, false, true); });
     return;
   }
   var k0 = hq.get('k') || q.get('k') || '';
-  if (k0) clean(true);
+  if (k0 && KEYRE.test(k0)) keepUrl(k0);
   start(k0, !!k0);
 })();
 </script>
