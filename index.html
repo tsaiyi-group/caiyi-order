@@ -6,22 +6,25 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>采醫統購</title>
+<meta name="theme-color" content="#115A3F"><link rel="manifest" href="manifest.json"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
-body{margin:0;font-family:"Microsoft JhengHei","PingFang TC",Arial,sans-serif;background:#fbfcfb;color:#1b2420}
-.h{background:linear-gradient(135deg,#0a5a40,#127a58);color:#fff;padding:16px;font-size:24px;font-weight:bold;letter-spacing:2px}
-.b{max-width:520px;margin:0 auto;padding:22px 18px;font-size:18px;line-height:1.6;text-align:center}
-.m{padding:14px;border-left:6px solid #8a1f1f;background:#fff;border-radius:8px;margin:16px 0;text-align:left}
-.m.ok{border-left-color:#0a5a40}
-button{font:inherit;font-size:20px;font-weight:bold;min-height:52px;padding:10px 22px;border:0;border-radius:10px;background:#0a5a40;color:#fff;cursor:pointer}
-svg{width:190px;height:96px}.pct{font-size:20px;font-weight:bold;color:#0a5a40}.msg{color:#3e4a44}
+:root{--green:#0A5A40;--fill:#115A3F;--goldl:#F0D28A;--gold:#735400;--bad:#9E1D17;--line:#D2C9B2}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Microsoft JhengHei","PingFang TC",Arial,sans-serif;background:#F6F3EC url(bg.jpg) center top/cover fixed no-repeat;color:#13201A;min-height:100vh}
+.h{display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgba(255,255,255,.92);border-bottom:1.5px solid var(--goldl)}
+.h img{height:42px;display:block}.h b{font-size:18px;color:var(--green);border-left:1px solid var(--line);padding-left:12px;line-height:1.2}.h b i{display:block;font-style:normal;font-size:13px;letter-spacing:2px;color:#3D4C45}
+.b{max-width:520px;margin:0 auto;padding:30px 18px;font-size:18px;line-height:1.6;text-align:center}
+.m{padding:14px 16px;border:1.5px solid var(--goldl);border-left:6px solid var(--bad);background:#fff;border-radius:14px;margin:16px 0;text-align:left;box-shadow:0 2px 8px rgba(80,70,40,.1)}
+.m.ok{border-left-color:var(--fill)}
+button{font:inherit;font-size:20px;font-weight:bold;min-height:52px;padding:10px 24px;border:1.5px solid var(--goldl);border-radius:12px;background:linear-gradient(#1D6E4E,var(--fill));color:#fff;cursor:pointer}
+.mk{position:relative;width:130px;height:130px;margin:10px auto}.mk img{position:absolute;inset:0;width:100%;height:100%}.mk .g{filter:grayscale(1) opacity(.22)}.mk .c{clip-path:inset(100% 0 0 0)}
+.pct{font-size:22px;font-weight:bold;color:var(--green)}.msg{color:#2E3C36}
 </style>
 </head>
 <body>
-<div class="h">采醫統購</div>
+<div class="h"><img src="logo_h.png" alt="采醫醫美集團"><b>采醫統購訂貨系統<i>CAIYI GROUP PURCHASING</i></b></div>
 <div class="b" id="app">
-  <svg viewBox="0 0 190 96" aria-hidden="true"><defs><clipPath id="wc"><rect id="wr" x="0" y="0" width="0" height="96"/></clipPath></defs>
-  <text x="95" y="74" text-anchor="middle" font-size="72" font-weight="bold" fill="#dfe6e2" font-family="Microsoft JhengHei,sans-serif">采醫</text>
-  <text x="95" y="74" text-anchor="middle" font-size="72" font-weight="bold" fill="#0a5a40" clip-path="url(#wc)" font-family="Microsoft JhengHei,sans-serif">采醫</text></svg>
+  <div class="mk" aria-hidden="true"><img class="g" src="mark.png" alt=""><img class="c" id="wc" src="mark.png" alt=""></div>
   <div class="pct" id="pct">0%</div><div class="msg" id="msg">正在準備您的畫面…</div>
 </div>
 <noscript><div class="b"><div class="m">請開啟瀏覽器的 JavaScript 功能後再使用。</div></div></noscript>
@@ -34,7 +37,7 @@ svg{width:190px;height:96px}.pct{font-size:20px;font-weight:bold;color:#0a5a40}.
   var API = (/^https:\/\/script\.google\.com\/macros\/s\/[\w\-]+\/exec$/.test(window.CAIYI_API || '') ? window.CAIYI_API : '') || 'https://script.google.com/macros/s/AKfycbyFj_eN-9P-JNLT5fXBuSm1qjRJioLygsgEBQu7ZjP5-b5p23dOzchElvZdXezhr_P6/exec';   // 部署網址優先讀 config.js（換帳號時只改那一行）；讀不到就用這個備援
   var KEYRE = /^[a-f0-9]{64}$/, q = new URLSearchParams(location.search), app = document.getElementById('app');
   var pct = 0, timer = setInterval(function () { pct += (90 - pct) * 0.06; draw(pct); }, 120);
-  function draw(p) { var r = document.getElementById('wr'), t = document.getElementById('pct'); if (r) r.setAttribute('width', (190 * p / 100).toFixed(1)); if (t) t.textContent = Math.round(p) + '%'; }
+  function draw(p) { var r = document.getElementById('wc'), t = document.getElementById('pct'); if (r && r.style) r.style.clipPath = 'inset(' + (100 - p).toFixed(1) + '% 0 0 0)'; if (t) t.textContent = Math.round(p) + '%'; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function show(msg, ok, retry) {
     clearInterval(timer);
@@ -57,19 +60,40 @@ svg{width:190px;height:96px}.pct{font-size:20px;font-weight:bold;color:#0a5a40}.
   var hq = new URLSearchParams((location.hash || '').replace(/^#/, ''));          // 新連結：#k=…（# 後面的內容不會送到任何伺服器）
   var p = q.get('p') || hq.get('p') || 'home', tab = q.get('tab') || hq.get('tab') || '';
   function clean(dropK) { try { if (dropK) q.delete('k'); var qs = q.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '')); } catch (e) { } }   // 連結讀進來就從網址列清掉，截圖、轉貼都不會外流
+  var CK = 'pg|', HEAD = '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#115A3F"><link rel="manifest" href="manifest.json"><link rel="icon" href="favicon.png"><title>';
+  function put(title, html, tail) { document.open(); document.write(HEAD + esc(title || '采醫統購') + '</title></head>' + html + (tail || '') + '</html>'); document.close(); }
+  function keyOf(k) { return CK + k.slice(0, 8) + '|' + p + '|' + tab; }
+  function cacheSave(k, d) {                                                                // 只記畫面外框（資料與權限每次都向系統確認）；連結碼不存進快取內容
+    if (!d.ver || p === 'help') return;                                                  // 說明頁的分頁由系統暫存決定，不記
+    try { localStorage.setItem(keyOf(k), JSON.stringify({ ver: d.ver, title: d.title, html: d.html.split(JSON.stringify(k)).join('"__K__"').replace(/window\.WEB_BOOT=[\s\S]*?;(?=<\/script>|window\.)/, '') })); }
+    catch (e) { try { Object.keys(localStorage).forEach(function (x) { if (x.indexOf(CK) === 0) localStorage.removeItem(x); }); } catch (e2) { } }
+  }
+  function cacheDrop(k) { try { localStorage.removeItem(keyOf(k)); } catch (e) { } }
+  function fetchPage(k, fromUrl) {
+    post({ op: 'page', k: k, p: p, tab: tab, api: API }).then(function (d) {
+      if (!d || !d.ok) { show((d && d.msg) || '系統忙碌，請稍後再按「再試一次」。', false, true); return; }
+      if (d.login) { cacheDrop(k); try { if (fromUrl) localStorage.removeItem('wk'); } catch (e) { } show(d.msg || '請用個人登入連結開啟。', false, false); return; }
+      clearInterval(timer); draw(100);
+      try { localStorage.setItem('wk', k); } catch (e) { }
+      cacheSave(k, d);
+      put(d.title, d.html);
+    }, function () { show(NETERR, false, true); });
+  }
   function start(k, fromUrl) {
     if (!fromUrl) { try { k = localStorage.getItem('wk') || ''; } catch (e) { k = ''; } }          // 網址沒帶連結：用上次記住的
     if (k && !KEYRE.test(k)) { show('這條登入連結不完整（可能是複製時少了一段）。請向管理者索取新的連結，或重新整段複製。', false, false); return; }
     if (!k) { show('請用管理者給您的「個人登入連結」開啟。點開連結就能用，不用登入 Google。', false, false); return; }
-    post({ op: 'page', k: k, p: p, tab: tab, api: API }).then(function (d) {
-      if (!d || !d.ok) { show((d && d.msg) || '系統忙碌，請稍後再按「再試一次」。', false, true); return; }
-      if (d.login) { try { if (fromUrl) localStorage.removeItem('wk'); } catch (e) { } show(d.msg || '請用個人登入連結開啟。', false, false); return; }
-      clearInterval(timer); draw(100);
+    var c = null; try { c = p === 'help' ? null : JSON.parse(localStorage.getItem(keyOf(k)) || 'null'); } catch (e) { c = null; }
+    if (c && c.ver && c.html && c.html.indexOf('"__K__"') >= 0) {                                   // 記住的畫面：馬上顯示；背景確認連結還有效、系統版本沒變，不然重新整理
+      clearInterval(timer);
+      var chk = '<script>(function(){var ck=' + JSON.stringify(keyOf(k)) + ',v=' + JSON.stringify(c.ver) + ';function bad(){try{localStorage.removeItem(ck)}catch(e){}location.reload()}' +
+        'fetch(' + JSON.stringify(API) + ',{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},credentials:"omit",redirect:"follow",cache:"no-store",body:JSON.stringify({op:"chk",k:' + JSON.stringify(k) + '})}).then(function(r){return r.json()}).then(function(d){if(d&&d.ok&&(!d.valid||d.ver!==v))bad()}).catch(function(){})})()<\/script>';
       try { localStorage.setItem('wk', k); } catch (e) { }
-      document.open();
-      document.write('<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(d.title || '采醫統購') + '</title></head>' + d.html + '</html>');
-      document.close();
-    }, function () { show(NETERR, false, true); });
+      var html = c.html.split('"__K__"').join(JSON.stringify(k)), go = function () { put(c.title, html, chk); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(go, 0); }); else setTimeout(go, 0);   // 網頁還在讀取時 document.open() 會被瀏覽器忽略，所以等讀完再換畫面
+      return;
+    }
+    fetchPage(k, fromUrl);
   }
   var pc = hq.get('pair');                                                                 // 手機掃 QR 碼：用一次性配對碼換連結（碼只能用一次、10 分鐘內有效）
   if (pc) {
