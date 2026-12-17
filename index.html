@@ -34,7 +34,11 @@ button{font:inherit;font-size:20px;font-weight:bold;min-height:52px;padding:10px
    畫面、資料、權限全部在 Apps Script 系統裡；這個檔案幾乎不需要更新（除非部署網址改變）。 */
 (function () {
   try { if (window.top !== window.self) { window.top.location = location.href; return; } } catch (e) { document.body.innerHTML = ''; return; }   // 防止被別的網站嵌在框架裡
-  var API = (/^https:\/\/script\.google\.com\/macros\/s\/[\w\-]+\/exec$/.test(window.CAIYI_API || '') ? window.CAIYI_API : '') || 'https://script.google.com/macros/s/AKfycbyFj_eN-9P-JNLT5fXBuSm1qjRJioLygsgEBQu7ZjP5-b5p23dOzchElvZdXezhr_P6/exec';   // 部署網址優先讀 config.js（換帳號時只改那一行）；讀不到就用這個備援
+  var FORMAL_API = (/^https:\/\/script\.google\.com\/macros\/s\/[\w\-]+\/exec$/.test(window.CAIYI_API || '') ? window.CAIYI_API : '') || 'https://script.google.com/macros/s/AKfycbyFj_eN-9P-JNLT5fXBuSm1qjRJioLygsgEBQu7ZjP5-b5p23dOzchElvZdXezhr_P6/exec';   // 部署網址優先讀 config.js（換帳號時只改那一行）；讀不到就用這個備援
+  var OKAPI = /^https:\/\/script\.google\.com\/macros\/s\/[\w\-]+\/exec$/, DEMO_API = OKAPI.test(window.CAIYI_API_DEMO || '') ? window.CAIYI_API_DEMO : '';
+  var ENV = 'formal';                                                                      // 正式／DEMO 切換：網址 #env=demo（或 ?env=demo）會記住；沒設 DEMO 網址就永遠是正式
+  try { var eq = new URLSearchParams((location.hash || '').replace(/^#/, '')).get('env') || new URLSearchParams(location.search).get('env'); if (eq === 'demo' || eq === 'formal') localStorage.setItem('env', eq); ENV = (localStorage.getItem('env') === 'demo' && DEMO_API) ? 'demo' : 'formal'; } catch (e) { }
+  var API = ENV === 'demo' ? DEMO_API : FORMAL_API;
   var KEYRE = /^(?:[a-f0-9]{64}|[a-hj-km-np-z2-9]{20})$/, q = new URLSearchParams(location.search), app = document.getElementById('app');
   var pct = 0, timer = setInterval(function () { pct += (90 - pct) * 0.06; draw(pct); }, 120);
   function draw(p) { var r = document.getElementById('wc'), t = document.getElementById('pct'); if (r && r.style) r.style.clipPath = 'inset(' + (100 - p).toFixed(1) + '% 0 0 0)'; if (t) t.textContent = Math.round(p) + '%'; }
@@ -62,7 +66,7 @@ button{font:inherit;font-size:20px;font-weight:bold;min-height:52px;padding:10px
   function keepUrl(k) {                                                                    // 鑰匙留在網址的 # 後面（# 後面的內容不會送到任何伺服器）：把網址「加到主畫面」，從桌面打開才不會變成沒有鑰匙
     try { q.delete('k'); var qs = q.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + (k ? '#k=' + k : '')); } catch (e) { }
   }
-  var CK = 'pg|', HEAD = '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#115A3F"><meta name="apple-mobile-web-app-title" content="采醫統購"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">' +
+  var CK = 'pg|' + (ENV === 'demo' ? 'd|' : ''), HEAD = '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#115A3F"><meta name="apple-mobile-web-app-title" content="采醫統購"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">' +
     '<script>(' + String(function () {                                                      // 畫面沒完整載入時，底部跳出「重新載入」，不要停在空白或「載入中」
       var shown = 0;
       function bar(m) {
@@ -78,7 +82,32 @@ button{font:inherit;font-size:20px;font-weight:bold;min-height:52px;padding:10px
       window.addEventListener('error', function (e) { if (e && e.message && !/ResizeObserver|Script error/.test(e.message)) bar(e.message); });
       window.addEventListener('unhandledrejection', function (e) { bar(e && e.reason && e.reason.message); });
     }) + ')()<\/script><title>';
-  function put(title, html, tail) { document.open(); document.write(HEAD + esc(title || '采醫統購') + '</title></head>' + html + (tail || '') + '</html>'); document.close(); }
+  var ENVTAIL = DEMO_API ? '<script>(' + String(function (env, fa, da) {                // 每個畫面都帶：DEMO 紅色橫條、正式／DEMO 切換鈕、兩邊版本不一致提醒
+    function go() {
+      var box = document.createElement('div'), top = document.createElement('div');
+      box.setAttribute('style', 'position:fixed;left:8px;bottom:8px;z-index:99997;display:flex;border-radius:20px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.3);font:bold 14px sans-serif');
+      [['formal', '正式'], ['demo', 'DEMO']].forEach(function (x) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = x[1];
+        b.setAttribute('style', 'border:0;padding:8px 14px;font:inherit;cursor:pointer;' + (env === x[0] ? (x[0] === 'demo' ? 'background:#B3261E;color:#fff' : 'background:#115A3F;color:#fff') : 'background:#fff;color:#333'));
+        b.setAttribute('aria-pressed', env === x[0] ? 'true' : 'false');
+        b.onclick = function () { if (env === x[0]) return; try { localStorage.setItem('env', x[0]); } catch (e) { } location.reload(); };
+        box.appendChild(b);
+      });
+      top.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:99996;font:bold 14px/1.4 sans-serif;text-align:center;color:#fff');
+      function line(msg, bg) { var d = document.createElement('div'); d.textContent = msg; d.setAttribute('style', 'background:' + bg + ';padding:6px 10px'); top.appendChild(d); document.body.style.paddingTop = (top.offsetHeight + 4) + 'px'; }
+      document.body.appendChild(box); document.body.appendChild(top);
+      if (env === 'demo') line('DEMO 測試環境：資料和正式分開，信只寄給操作的人，可以重複結單、截止後也能填單', '#B3261E');
+      function ver(u) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', redirect: 'follow', cache: 'no-store', body: JSON.stringify({ op: 'ver' }) }).then(function (r) { return r.json(); }); }
+      Promise.all([ver(fa), ver(da)]).then(function (v) {
+        var f = v[0], d = v[1];
+        if (f && d && f.ok && d.ok && f.version !== d.version) line('版本不一致：正式 v' + f.version + '、DEMO v' + d.version + '。兩邊要貼同一份最新程式，測試結果才準。', '#8A5A00');
+        var me = env === 'demo' ? d : f;
+        if (me && me.ok && (env === 'demo') !== !!me.demo) line(env === 'demo' ? '注意：這個網址不是 DEMO 檔案，請檢查 DEMO 部署網址設定。' : '注意：正式網址指到的是 DEMO 檔案，請檢查設定。', '#B3261E');
+      }).catch(function () { });
+    }
+    if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+  }) + ')(' + JSON.stringify(ENV) + ',' + JSON.stringify(FORMAL_API) + ',' + JSON.stringify(DEMO_API) + ')<\/script>' : '';
+  function put(title, html, tail) { document.open(); document.write(HEAD + esc(title || '采醫統購') + '</title></head>' + html + (tail || '') + ENVTAIL + '</html>'); document.close(); }
   function keyOf(k) { return CK + k.slice(0, 8) + '|' + p + '|' + tab; }
   function cacheSave(k, d) {                                                                // 只記畫面外框（資料與權限每次都向系統確認）；連結碼不存進快取內容
     if (!d.ver || p === 'help') return;                                                  // 說明頁的分頁由系統暫存決定，不記
